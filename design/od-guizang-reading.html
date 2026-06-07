@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>第一章 · 起点 — 编辑墨水阅读页</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   贵赞编辑墨水 · 阅读页设计令牌  (Guizang Editorial × E-Ink)
+   调色板固定 🍂 牛皮纸 Kraft Paper — 严禁改 hex / 混用
+   所有令牌集中于 :root，便于复用为设计系统 / 派生其它主题
+   ============================================================ */
+:root {
+  /* —— 调色板 (Kraft Paper) —— */
+  --ink:        #2a1e13;   /* 正文墨色 / 反色背景 */
+  --paper:      #eedfc7;   /* 纸面背景 / 反色前景 */
+  --paper-tint: #e0d0b6;   /* 次级纸面 (引用块底) */
+  --ink-tint:   #3a2a1d;   /* 次级墨色 (深块) */
+
+  /* —— 派生中间色 (从四个 hex 用 color-mix 推导，不引入新 hex) —— */
+  --muted:        color-mix(in oklab, var(--ink) 56%, var(--paper));   /* 弱化文字 */
+  --faint:        color-mix(in oklab, var(--ink) 32%, var(--paper));   /* 极弱文字 */
+  --hairline:     color-mix(in oklab, var(--ink) 26%, var(--paper));   /* 细线 */
+  --hairline-hard:color-mix(in oklab, var(--ink) 62%, var(--paper));   /* 强细线 */
+  --ink-muted:    color-mix(in oklab, var(--paper) 60%, var(--ink));   /* 反色区弱化文字 */
+  --ink-hairline: color-mix(in oklab, var(--paper) 34%, var(--ink));   /* 反色区细线 */
+
+  /* —— 字体栈 —— */
+  --font-display:   'Playfair Display', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+  --font-han-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+  --font-body:      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+
+  /* —— 字号阶梯 —— */
+  --fs-kicker:  11px;
+  --fs-folio:   12px;
+  --fs-meta:    13px;
+  --fs-small:   15px;
+  --fs-body:    clamp(16.5px, 1.02rem + 0.18vw, 19px);
+  --fs-lead:    clamp(20px, 1.1rem + 0.7vw, 26px);
+  --fs-h3:      clamp(17px, 1rem + 0.4vw, 20px);
+  --fs-h2:      clamp(26px, 1.4rem + 1.6vw, 40px);
+  --fs-answer:  clamp(48px, 9vw, 112px);
+  --fs-act:     clamp(72px, 17vw, 220px);
+
+  /* —— 行高 —— */
+  --lh-tight:   0.96;
+  --lh-snug:    1.18;
+  --lh-body:    1.92;
+
+  /* —— 字距 —— */
+  --ls-kicker:  0.12em;
+  --ls-display: -0.01em;
+
+  /* —— 版心 / 间距 —— */
+  --measure:       36em;          /* 正文版心宽度 */
+  --measure-wide:  52em;          /* 报头 / 章封内框 */
+  --gutter:        clamp(20px, 5vw, 48px);
+  --space-section: clamp(48px, 8vw, 96px);
+  --space-block:   clamp(20px, 3.4vw, 34px);
+}
+
+/* —— Reset —— */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'kern' 1;
+}
+img { max-width: 100%; display: block; }
+
+/* —— 杂志通用细节 —— */
+.kicker {
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1;
+}
+.folio {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-size: var(--fs-folio);
+  letter-spacing: 0.04em;
+}
+.display { font-family: var(--font-display); letter-spacing: var(--ls-display); }
+.serif-em { font-family: var(--font-display); font-style: italic; font-weight: 500; }
+hr.rule { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
+
+/* ============================================================
+   顶部阅读进度 — 唯一的“电子”修饰，一条墨色细线，无渐变无阴影
+   ============================================================ */
+.progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  width: 0;
+  background: var(--ink);
+  z-index: 50;
+  transition: width 0.08s linear;
+}
+
+/* ============================================================
+   报头 Masthead — 极简，仅书目 + 细线，非翻页导航
+   ============================================================ */
+.masthead {
+  max-width: var(--measure-wide);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 34px) var(--gutter) 0;
+}
+.masthead__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  padding-bottom: 12px;
+}
+.masthead__title { color: var(--ink); }
+.masthead__edition { white-space: nowrap; }
+
+/* ============================================================
+   章节封页 Act Divider — 墨纸反色，杂志封面气场
+   ============================================================ */
+.act {
+  background: var(--ink);
+  color: var(--paper);
+  margin-top: clamp(20px, 4vw, 36px);
+}
+.act__inner {
+  max-width: var(--measure-wide);
+  margin: 0 auto;
+  padding: clamp(56px, 12vw, 140px) var(--gutter) clamp(48px, 9vw, 110px);
+  min-height: clamp(420px, 72vh, 760px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(40px, 9vw, 96px);
+}
+.act__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--ink-hairline);
+  padding-bottom: 14px;
+}
+.act__chapter { color: var(--paper); }
+.act__title {
+  font-family: var(--font-han-serif);
+  font-weight: 600;
+  font-size: var(--fs-act);
+  line-height: var(--lh-tight);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.act__title .en {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(20px, 3.4vw, 40px);
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  margin-top: clamp(10px, 1.6vw, 18px);
+}
+.act__epigraph {
+  max-width: 30em;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--paper) 86%, var(--ink));
+}
+.act__epigraph .lead-mark {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--paper);
+}
+.act__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--ink-hairline);
+  padding-top: 14px;
+}
+.act__foot .serif-em { color: color-mix(in oklab, var(--paper) 80%, var(--ink)); text-transform: none; letter-spacing: normal; }
+
+/* ============================================================
+   正文阅读区 Article — 居中版心，舒适通读
+   ============================================================ */
+.article {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-section) var(--gutter) clamp(60px, 10vw, 120px);
+}
+.article > * + * { margin-top: var(--space-block); }
+
+.article p {
+  margin: 0;
+  text-wrap: pretty;
+  hanging-punctuation: allow-end;
+}
+
+/* 开篇巨型答案「能。」 */
+.answer {
+  font-family: var(--font-han-serif);
+  font-weight: 600;
+  font-size: var(--fs-answer);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  margin: clamp(6px, 1.5vw, 16px) 0 clamp(12px, 2.4vw, 28px) !important;
+}
+.answer .period { color: var(--muted); }
+
+/* 小节标题 + folio 编号 */
+.section-head {
+  margin-top: var(--space-section);
+  padding-top: clamp(20px, 3vw, 30px);
+  border-top: 1px solid var(--hairline-hard);
+}
+.section-head__folio {
+  display: block;
+  color: var(--muted);
+  margin-bottom: clamp(10px, 1.4vw, 16px);
+}
+.section-head__title {
+  font-family: var(--font-han-serif);
+  font-weight: 600;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-snug);
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+.section-head + p { margin-top: clamp(16px, 2.2vw, 24px); }
+
+/* 强调 */
+.article strong { font-weight: 700; color: var(--ink); }
+.article em { font-style: italic; }
+
+/* 行内拉丁文与术语 */
+.term { font-style: italic; }
+.handle { font-variant-numeric: tabular-nums; }
+
+/* —— 无序列表（编号 folio 式）—— */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: li;
+  border-top: 1px solid var(--hairline);
+}
+.list li {
+  counter-increment: li;
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: clamp(11px, 1.6vw, 15px) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.list li::before {
+  content: counter(li, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.92em;
+  color: var(--muted);
+}
+.list .tag { font-weight: 700; color: var(--ink); margin-right: 0.15em; }
+
+/* —— 引用块 (含嵌套) —— */
+blockquote {
+  margin: var(--space-block) 0;
+  padding: clamp(16px, 2.6vw, 24px) clamp(18px, 3vw, 28px);
+  background: var(--paper-tint);
+  border-left: 2px solid var(--ink);
+  color: color-mix(in oklab, var(--ink) 90%, var(--paper));
+}
+blockquote > * { margin: 0; }
+blockquote > * + * { margin-top: 0.7em; }
+blockquote .speaker {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+  margin-bottom: 0.55em;
+}
+/* 嵌套引用 — 推文往返 */
+blockquote blockquote {
+  margin: 0.5em 0;
+  padding: clamp(12px, 2vw, 16px) clamp(14px, 2.2vw, 20px);
+  background: transparent;
+  border-left: 1px solid var(--hairline-hard);
+}
+blockquote blockquote .who {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-right: 0.5em;
+}
+blockquote blockquote p { font-size: var(--fs-small); line-height: 1.7; }
+/* 一字答覆 — 引用内的戏剧句 */
+.quote-punch {
+  font-family: var(--font-han-serif);
+  font-weight: 600;
+  font-size: clamp(20px, 3.4vw, 30px);
+  line-height: 1.3;
+}
+.quote-punch .em { font-family: var(--font-display); font-style: italic; }
+
+/* —— 脚注标记 —— */
+.fnref {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 0;
+  vertical-align: super;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: 1px solid var(--hairline-hard);
+  padding: 0 0.12em;
+}
+.fnref::before { content: '['; }
+.fnref::after  { content: ']'; }
+.fnref:target,
+.fnref:hover { color: var(--muted); }
+
+/* —— 底部脚注区 —— */
+.footnotes {
+  max-width: var(--measure);
+  margin: clamp(40px, 7vw, 80px) auto 0;
+  padding: clamp(22px, 3vw, 30px) var(--gutter) 0;
+  border-top: 1px solid var(--hairline-hard);
+}
+.footnotes__kicker { color: var(--muted); margin-bottom: clamp(16px, 2vw, 22px); }
+.footnotes ol { list-style: none; margin: 0; padding: 0; counter-reset: fn; }
+.footnotes li {
+  counter-increment: fn;
+  display: grid;
+  grid-template-columns: 1.8em 1fr;
+  gap: 0.6em;
+  font-size: var(--fs-small);
+  line-height: 1.7;
+  color: var(--muted);
+  padding: 0.55em 0;
+}
+.footnotes li::before {
+  content: counter(fn);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--ink);
+}
+.footnotes li:target { color: var(--ink); }
+.fn-back {
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 1px solid var(--hairline);
+  margin-left: 0.4em;
+  white-space: nowrap;
+}
+.fn-back:hover { color: var(--ink); border-color: var(--hairline-hard); }
+
+/* —— 署名 / 落款 —— */
+.colophon {
+  max-width: var(--measure);
+  margin: clamp(48px, 8vw, 90px) auto 0;
+  padding: clamp(26px, 4vw, 40px) var(--gutter) 0;
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.colophon__by { display: flex; align-items: baseline; gap: 0.7em; }
+.colophon__name { font-family: var(--font-han-serif); font-weight: 600; font-size: var(--fs-h3); }
+.colophon__place { font-style: italic; font-family: var(--font-display); color: var(--muted); }
+.colophon__meta { color: var(--muted); }
+
+/* 页脚留白 */
+.tail { height: clamp(40px, 8vw, 90px); }
+
+/* —— 选区配色 —— */
+::selection { background: var(--ink); color: var(--paper); }
+
+/* —— 响应式 —— */
+@media (max-width: 640px) {
+  :root { --lh-body: 1.86; }
+  .act__inner { min-height: 64vh; }
+  .masthead__edition .sep { display: none; }
+  .list li { grid-template-columns: 1.4em 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 唯一“电子”修饰：阅读进度细线 -->
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<!-- ============ 报头 Masthead ============ -->
+<header class="masthead">
+  <div class="masthead__row">
+    <span class="kicker masthead__title">起点 · 连续阅读</span>
+    <span class="kicker masthead__edition folio">ESSAY <span class="sep">— </span>NO.01</span>
+  </div>
+  <hr class="rule" />
+</header>
+
+<!-- ============ 章节封页 Act Divider (墨纸反色) ============ -->
+<section class="act" aria-label="第一章 起点">
+  <div class="act__inner">
+    <div class="act__head">
+      <span class="kicker act__chapter">第一章 · ACT I</span>
+      <span class="kicker folio">用 · 01 / 02</span>
+    </div>
+
+    <div>
+      <h1 class="act__title">
+        起点
+        <span class="en">Beginnings</span>
+      </h1>
+    </div>
+
+    <p class="act__epigraph">
+      究竟哪一个是主导语言，并不取决于哪一个是母语，<br />
+      而取决于哪一个语言被使用得最多。<span class="lead-mark"> —— 用。</span>
+    </p>
+
+    <div class="act__foot">
+      <span class="kicker">李笑来 · 2010 年春于上海</span>
+      <span class="serif-em">A reader for long-form study.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 正文阅读区 Article ============ -->
+<article class="article">
+
+  <!-- 1 -->
+  <div class="section-head">
+    <span class="section-head__folio kicker">第 01 节 — 起点</span>
+    <h2 class="section-head__title">我们有可能把外语用得比母语更好吗？</h2>
+  </div>
+
+  <p class="answer">能<span class="period">。</span></p>
+
+  <p>过去我跟你一样不相信。但，现在我信了，因为我这些年教出了太多这样的学生。我亲眼见证了太多这样在别人看来是 “奇迹” 的平常事件。</p>
+
+  <p>所有的多语使用者（<span class="term">multilingual</span>）都一样，最终，在他们所使用的多种语言之中，总是有一个 “主导语言”（<span class="term">Dominant Language</span>）。究竟哪一个是主导语言，并不取决于哪一个是母语，而取决于哪一个语言被使用得最多。</p>
+
+  <blockquote>
+    <span class="speaker">有一天，有个人在 Twitter 上提问：</span>
+    <blockquote>
+      <p><span class="who handle">@maozhu1</span>@xiaolai 还请李老师用 140 字概括一下怎样才能学好英语？</p>
+    </blockquote>
+    <span class="speaker">我回复说：</span>
+    <blockquote>
+      <p class="quote-punch">其实一个字就够了：<span class="em">“用”</span>。</p>
+    </blockquote>
+  </blockquote>
+
+  <p>面对这样的知识，我们要了解：</p>
+
+  <ol class="list">
+    <li><span><span class="tag">What</span>——它究竟是什么？</span></li>
+    <li><span><span class="tag">Why</span>——为什么它是那个样子？</span></li>
+    <li><span><span class="tag">How</span>——要掌握它、应用它，必须得遵循什么样的步骤？</span></li>
+  </ol>
+
+  <p>在过去的五年里，我带出很多高中生。很多学生 SAT 成绩 2300 分以上：这样的成绩，即便是在美国人之中，也是属于百里挑一的<a class="fnref" id="fnref1" href="#fn1">1</a>。在到达美国之后，仅从他们的阅读量来看，就只能是越来越大而不可能越来越小。</p>
+
+  <p>更为关键的是，<strong>人傻是被教出来的</strong>。教育这东西，从来都是在失败中发挥作用——所以成功必然是偶然。</p>
+
+  <!-- 2 -->
+  <div class="section-head">
+    <span class="section-head__folio kicker">第 02 节 — 起点</span>
+    <h2 class="section-head__title">可为什么大多数人就是学不好？</h2>
+  </div>
+
+  <p>“学了这么多年，怎么却越学越差……”</p>
+
+  <p>这是我当初的困惑。多年来四处巡回演讲、授课，也让我知道很多很多人都有只多不少的共鸣——我并不孤独。</p>
+
+  <p>因为我们从未相信自己能够学会、学好！</p>
+
+</article>
+
+<!-- ============ 脚注区 ============ -->
+<section class="footnotes" aria-label="脚注">
+  <div class="footnotes__kicker kicker">脚注 · Notes</div>
+  <ol>
+    <li id="fn1">读者有兴趣可以到 collegeboard.com 上查看一下官方的 SAT Percentile Ranks。注意，2016 年之后，SAT 总分更改为 1600 分。<a class="fn-back" href="#fnref1">返回正文 ↩</a></li>
+  </ol>
+</section>
+
+<!-- ============ 署名 / 落款 ============ -->
+<footer class="colophon">
+  <div class="colophon__by">
+    <span class="kicker" style="color:var(--muted)">著</span>
+    <span class="colophon__name">李笑来</span>
+  </div>
+  <div class="colophon__meta">
+    <span class="colophon__place">2010 年春于上海</span> · 初稿
+  </div>
+</footer>
+
+<div class="tail" aria-hidden="true"></div>
+
+<script>
+/* 顶部阅读进度细线 —— 唯一的交互修饰 */
+(function () {
+  var bar = document.getElementById('progress');
+  var ticking = false;
+  function update() {
+    var doc = document.documentElement;
+    var scrollable = (doc.scrollHeight - doc.clientHeight) || 1;
+    var ratio = Math.min(1, Math.max(0, window.scrollY / scrollable));
+    bar.style.width = (ratio * 100).toFixed(2) + '%';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { window.requestAnimationFrame(update); ticking = true; }
+  }, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
+  update();
+})();
+</script>
+
+</body>
+</html>

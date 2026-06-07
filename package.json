@@ -1,0 +1,20 @@
+{
+  "name": "ecu-english-ebook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《人人都能用英语》HTML 电子书（编辑墨水风）",
+  "scripts": {
+    "fetch": "node build/fetch-source.mjs",
+    "build": "node build/build.mjs",
+    "build:sample": "node build/build.mjs --sample",
+    "validate": "node build/validate.mjs",
+    "test": "node --test build/",
+    "serve": "npx --yes serve ecu-english-ebook -l 8788"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "markdown-it": "^14.1.0",
+    "markdown-it-footnote": "^4.0.0"
+  }
+}

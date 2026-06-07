@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>起点 · 阅读</title>
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   电子书 · 正文阅读页 — 设计令牌（Design Tokens）
+   现代极简 / 中文长读 / 浅色主题
+   复用方式：覆盖 :root 即可派生「深色」「米色护眼」等主题。
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  color-scheme: light;
+
+  /* ── 配色 · Color ──────────────────────────────────────────────── */
+  --bg:          oklch(99% 0.0025 255);   /* 页面背景         */
+  --surface:     oklch(100% 0 0);         /* 版心纸面         */
+  --ink:         oklch(29% 0.012 268);    /* 正文主色         */
+  --ink-strong:  oklch(22% 0.014 268);    /* 标题 / 加粗      */
+  --ink-soft:    oklch(45% 0.011 268);    /* 引文 / 次级文字  */
+  --muted:       oklch(57% 0.010 268);    /* 脚注 / 元信息    */
+  --faint:       oklch(74% 0.008 268);    /* 标记 / 装饰      */
+  --line:        oklch(91% 0.005 268);    /* 分隔线          */
+  --line-soft:   oklch(94.5% 0.004 268);  /* 极淡边          */
+  --accent:      oklch(55% 0.125 256);    /* 单一强调色 · 静蓝 */
+  --accent-soft: oklch(62% 0.090 256);    /* 强调弱化        */
+  --quote-bg:    oklch(97.5% 0.004 262);  /* 引用底色        */
+  --sel:         oklch(91% 0.045 256);    /* 选区           */
+
+  /* ── 字体族 · Family ───────────────────────────────────────────── */
+  --font-sans: system-ui, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono",
+               Menlo, Consolas, monospace;
+
+  /* ── 字号阶梯 · Type scale ─────────────────────────────────────── */
+  --fs-chapter: clamp(2rem, 1.42rem + 2.5vw, 2.85rem);   /* 章题       */
+  --fs-section: clamp(1.32rem, 1.16rem + 0.72vw, 1.58rem);/* 小节标题  */
+  --fs-lede:    clamp(1.16rem, 1.08rem + 0.42vw, 1.34rem);/* 引领句    */
+  --fs-body:    clamp(1.0625rem, 1.0rem + 0.46vw, 1.1875rem); /* 正文 17→19 */
+  --fs-quote:   clamp(1rem, 0.95rem + 0.34vw, 1.105rem);  /* 引用      */
+  --fs-kicker:  0.8rem;                                   /* 眉题      */
+  --fs-small:   0.875rem;                                 /* 脚注      */
+
+  /* ── 行高 · Leading ────────────────────────────────────────────── */
+  --lh-body:   1.92;   /* 正文：中文长读      */
+  --lh-quote:  1.85;
+  --lh-tight:  1.28;   /* 标题              */
+
+  /* ── 间距 · Spacing ────────────────────────────────────────────── */
+  --measure:    34em;                       /* 版心宽 ≈ 32–36 汉字/行 */
+  --pad-x:      clamp(1.35rem, 5.5vw, 2rem);/* 左右安全留白           */
+  --pad-y:      clamp(3.5rem, 9vw, 6.5rem); /* 上下留白               */
+  --gap-para:   1.32em;                     /* 段落间距               */
+  --gap-block:  1.9em;                      /* 引用 / 列表块间距       */
+  --gap-section: clamp(2.9rem, 6.5vw, 4.4rem); /* 小节之间            */
+
+  /* ── 形 · Radius ───────────────────────────────────────────────── */
+  --radius: 9px;
+
+  /* ── 字距 · Tracking ───────────────────────────────────────────── */
+  --track-cjk:   0.012em;   /* 中文微字距，利长读 */
+  --track-head: -0.01em;
+  --track-kicker: 0.28em;
+}
+
+/* ── 基础 ──────────────────────────────────────────────────────────── */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--track-cjk);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  /* 中英文之间自动留白（渐进增强，支持的浏览器自动启用） */
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: allow-end;
+  padding: var(--pad-y) var(--pad-x);
+}
+
+::selection { background: var(--sel); }
+
+/* ── 版心 ──────────────────────────────────────────────────────────── */
+.page {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+/* 西文 / 数字内联：用系统西文字体并微调，使其与中文同栏更协调 */
+.en, .num {
+  font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: 0;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* ════════════════════════════════════════════════
+   章题 · Chapter opener
+   ════════════════════════════════════════════════ */
+.chapter { margin-bottom: clamp(2.6rem, 7vw, 4rem); }
+
+.chapter__kicker {
+  font-size: var(--fs-kicker);
+  font-weight: 600;
+  letter-spacing: var(--track-kicker);
+  color: var(--accent);
+  text-transform: none;
+  margin-bottom: 1.1em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+}
+.chapter__kicker::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+
+.chapter__title {
+  font-size: var(--fs-chapter);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-head);
+  color: var(--ink-strong);
+  text-wrap: balance;
+}
+
+/* ════════════════════════════════════════════════
+   小节标题 · Section heading
+   ════════════════════════════════════════════════ */
+.section {
+  font-size: var(--fs-section);
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: var(--track-head);
+  color: var(--ink-strong);
+  margin-top: var(--gap-section);
+  margin-bottom: 1.25em;
+  text-wrap: pretty;
+  display: flex;
+  gap: 0.62em;
+  align-items: baseline;
+}
+.section:first-of-type { margin-top: 0; }
+
+.section__no {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.74em;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0;
+  position: relative;
+  top: -0.06em;
+}
+
+/* ════════════════════════════════════════════════
+   正文段落 · Paragraph
+   ════════════════════════════════════════════════ */
+.prose p {
+  margin-bottom: var(--gap-para);
+  text-wrap: pretty;
+}
+.prose p:last-child { margin-bottom: 0; }
+
+/* 引领句 · 段首强调（短促有力 / 设问） */
+.lede {
+  font-size: var(--fs-lede);
+  color: var(--ink-strong);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.7;
+}
+
+/* 加粗 · 克制：仅加重，不变色 */
+.prose strong {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+/* ════════════════════════════════════════════════
+   引用块 · Blockquote（含嵌套）
+   ════════════════════════════════════════════════ */
+.quote {
+  margin: var(--gap-block) 0;
+  padding-left: 1.4em;
+  border-left: 2px solid var(--line);
+  color: var(--ink-soft);
+  font-size: var(--fs-quote);
+  line-height: var(--lh-quote);
+}
+.quote > p { margin-bottom: 0.9em; }
+.quote > p:last-child { margin-bottom: 0; }
+
+/* 嵌套引用 · 推文样式（卡片化、淡底、等宽 handle） */
+.quote--reply {
+  margin: 0.9em 0;
+  padding: 0.85em 1.1em;
+  border-left: 2px solid var(--accent-soft);
+  background: var(--quote-bg);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.quote--reply > p { margin-bottom: 0; }
+
+.handle {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+
+/* ════════════════════════════════════════════════
+   无序列表 · List
+   ════════════════════════════════════════════════ */
+.list {
+  list-style: none;
+  margin: var(--gap-block) 0;
+  padding-left: 0.2em;
+  display: grid;
+  gap: 0.7em;
+}
+.list li {
+  position: relative;
+  padding-left: 1.5em;
+  text-wrap: pretty;
+}
+.list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.86em;
+  width: 0.46em;
+  height: 1.5px;
+  background: var(--accent);
+}
+.term {
+  font-weight: 650;
+  color: var(--ink-strong);
+  letter-spacing: 0;
+}
+
+/* ════════════════════════════════════════════════
+   脚注标记 · Footnote reference
+   ════════════════════════════════════════════════ */
+.fnref {
+  font-size: 0;            /* 隐去链接文本，仅留视觉标记 */
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.12em;
+  text-decoration: none;
+}
+.fnref::before {
+  content: "[" attr(data-n) "]";
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--accent);
+  vertical-align: super;
+  line-height: 0;
+}
+.fnref:hover::before { color: var(--ink-strong); }
+
+/* ════════════════════════════════════════════════
+   分隔装饰 · Ornament divider
+   ════════════════════════════════════════════════ */
+.ornament {
+  margin: clamp(3rem, 8vw, 4.5rem) auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  color: var(--faint);
+}
+.ornament::before,
+.ornament::after {
+  content: "";
+  width: clamp(2rem, 14%, 4rem);
+  height: 1px;
+  background: var(--line);
+}
+.ornament span {
+  letter-spacing: 0.5em;
+  font-size: 0.7rem;
+  transform: translateY(-0.18em);
+  padding-left: 0.5em;   /* 抵消字距末端 */
+}
+
+/* ════════════════════════════════════════════════
+   脚注区 · Footnotes
+   ════════════════════════════════════════════════ */
+.footnotes {
+  font-size: var(--fs-small);
+  line-height: 1.75;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.footnotes ol {
+  list-style: none;
+  counter-reset: fn;
+  display: grid;
+  gap: 0.85em;
+}
+.footnotes li {
+  position: relative;
+  padding-left: 2.1em;
+  text-wrap: pretty;
+  counter-increment: fn;
+}
+.footnotes li::before {
+  content: "[" counter(fn) "]";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  color: var(--accent);
+}
+.fn-back {
+  text-decoration: none;
+  color: var(--faint);
+  margin-left: 0.35em;
+  font-size: 0.95em;
+  transition: color .15s;
+}
+.fn-back:hover { color: var(--accent); }
+
+/* ════════════════════════════════════════════════
+   署名 · Signature
+   ════════════════════════════════════════════════ */
+.signature {
+  margin-top: clamp(3rem, 7vw, 4.2rem);
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--line-soft);
+  text-align: right;
+}
+.signature__name {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+  letter-spacing: 0.04em;
+}
+.signature__meta {
+  margin-top: 0.45em;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+/* ── 大屏：略增版心呼吸感 ─────────────────────────── */
+@media (min-width: 1100px) {
+  :root { --measure: 35em; }
+}
+
+/* ── 小屏：行距与块内边距微调，避免拥挤 ───────────── */
+@media (max-width: 560px) {
+  :root {
+    --lh-body: 1.85;
+    --gap-section: 2.6rem;
+  }
+  .quote { padding-left: 1.1em; }
+  .quote--reply { padding: 0.8em 0.95em; }
+}
+</style>
+</head>
+<body>
+
+<article class="page">
+
+  <!-- 章题 -->
+  <header class="chapter">
+    <p class="chapter__kicker">第一章</p>
+    <h1 class="chapter__title">起点</h1>
+  </header>
+
+  <div class="prose">
+
+    <!-- 小节 1 -->
+    <h2 class="section"><span class="section__no">01</span>我们有可能把外语用得比母语更好吗？</h2>
+
+    <p class="lede">能。</p>
+
+    <p>过去我跟你一样不相信。但，现在我信了，因为我这些年教出了太多这样的学生。我亲眼见证了太多这样在别人看来是 “奇迹” 的平常事件。</p>
+
+    <p>所有的多语使用者（<span class="en">multilingual</span>）都一样，最终，在他们所使用的多种语言之中，总是有一个 “主导语言”（<span class="en">Dominant&nbsp;Language</span>）。究竟哪一个是主导语言，并不取决于哪一个是母语，而取决于哪一个语言被使用得最多。</p>
+
+    <!-- 嵌套引用：推文往返 -->
+    <blockquote class="quote">
+      <p>有一天，有个人在 <span class="en">Twitter</span> 上提问：</p>
+      <blockquote class="quote quote--reply">
+        <p><span class="handle">@maozhu1</span>：<span class="handle">@xiaolai</span> 还请李老师用 <span class="num">140</span> 字概括一下怎样才能学好英语？</p>
+      </blockquote>
+      <p>我回复说：</p>
+      <blockquote class="quote quote--reply">
+        <p>其实一个字就够了：“<strong>用</strong>”。</p>
+      </blockquote>
+    </blockquote>
+
+    <p>面对这样的知识，我们要了解：</p>
+
+    <ul class="list">
+      <li><span class="term">What</span>──它究竟是什么？</li>
+      <li><span class="term">Why</span>──为什么它是那个样子？</li>
+      <li><span class="term">How</span>──要掌握它、应用它，必须得遵循什么样的步骤？</li>
+    </ul>
+
+    <p>在过去的五年里，我带出很多高中生。很多学生 <span class="en">SAT</span> 成绩 <span class="num">2300</span> 分以上：这样的成绩，即便是在美国人之中，也是属于百里挑一的<a href="#fn1" id="fnref1" class="fnref" data-n="1" aria-label="脚注 1"></a>。在到达美国之后，仅从他们的阅读量来看，就只能是越来越大而不可能越来越小。</p>
+
+    <p>更为关键的是，<strong>人傻是被教出来的</strong>。教育这东西，从来都是在失败中发挥作用——所以成功必然是偶然。</p>
+
+    <!-- 小节 2 -->
+    <h2 class="section"><span class="section__no">02</span>可为什么大多数人就是学不好？</h2>
+
+    <p class="lede">“学了这么多年，怎么却越学越差……”</p>
+
+    <p>这是我当初的困惑。多年来四处巡回演讲、授课，也让我知道很多很多人都有只多不少的共鸣——我并不孤独。</p>
+
+    <p>因为我们从未相信自己能够学会、学好！</p>
+
+  </div>
+
+  <!-- 分隔 -->
+  <div class="ornament" role="separator" aria-hidden="true"><span>· · ·</span></div>
+
+  <!-- 脚注 -->
+  <section class="footnotes" aria-label="脚注">
+    <ol>
+      <li id="fn1">读者有兴趣可以到 <span class="en">collegeboard.com</span> 上查看一下官方的 <span class="en">SAT Percentile Ranks</span>。注意，<span class="num">2016</span> 年之后，<span class="en">SAT</span> 总分更改为 <span class="num">1600</span> 分。<a href="#fnref1" class="fn-back" aria-label="返回正文">↩</a></li>
+    </ol>
+  </section>
+
+  <!-- 署名 -->
+  <footer class="signature">
+    <p class="signature__name">李笑来</p>
+    <p class="signature__meta">2010 年春于上海初稿</p>
+  </footer>
+
+</article>
+
+</body>
+</html>
