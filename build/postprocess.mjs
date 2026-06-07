@@ -1,6 +1,8 @@
 import * as cheerio from 'cheerio';
 
 const pad2 = (n) => String(n).padStart(2, '0');
+// 书中对 book/files/ 附件（GRE/TOEFL 题库、音频等）的引用 → 指向原仓库
+const GH_FILES = 'https://github.com/ZuodaoTech/everyone-can-use-english/blob/main/book/';
 
 /**
  * 归一化渲染后的正文 HTML，并抽取标题。
@@ -51,6 +53,10 @@ export function postprocess(html, { stripFirstH1 = true } = {}) {
     let href = $a.attr('href');
     if (!href) return;
     if (/^https?:\/\//i.test(href)) {
+      $a.attr('target', '_blank'); $a.attr('rel', 'noopener noreferrer');
+    } else if (/(^|\/)files\//i.test(href)) {
+      // 附件（未随站点打包）→ 指向原仓库，外链打开
+      $a.attr('href', GH_FILES + href.replace(/^\.?\//, ''));
       $a.attr('target', '_blank'); $a.attr('rel', 'noopener noreferrer');
     } else if (/\.md(#|$)/i.test(href)) {
       href = href.replace(/README\.md/i, 'index.html').replace(/\.md(#|$)/i, '.html$1');

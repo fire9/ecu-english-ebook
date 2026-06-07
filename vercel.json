@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "ecu-english-ebook",
+  "framework": null
+}
