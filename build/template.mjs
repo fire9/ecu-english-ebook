@@ -34,7 +34,7 @@ export function pageHtml(o) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/reader.css">
+<link rel="stylesheet" href="assets/reader.css?v=${o.version}">
 <script>(function(){try{var t=localStorage.getItem('ecu-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'sepia');document.documentElement.setAttribute('data-theme',t);var f=localStorage.getItem('ecu-font');if(f)document.documentElement.style.setProperty('--fs-scale',f);}catch(e){}})();</script>
 </head>
 <body data-chapter="${esc(o.chapterId)}">
@@ -58,8 +58,8 @@ export function pageHtml(o) {
 </div>
 <button class="totop iconbtn" id="totop" aria-label="回到顶部">↑ 顶部</button>
 <div class="lightbox" id="lightbox"><img alt=""></div>
-<script src="assets/manifest.js"></script>
-<script src="assets/reader.js" defer></script>
+<script src="assets/manifest.js?v=${o.version}"></script>
+<script src="assets/reader.js?v=${o.version}" defer></script>
 </body>
 </html>`;
 }

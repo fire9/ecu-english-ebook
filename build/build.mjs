@@ -26,6 +26,7 @@ const SOURCES = [
 ];
 
 const N_CHAPTERS = SOURCES.filter((s) => s.kind === 'chapter').length;
+const VERSION = Date.now().toString(36); // 资源版本号，防浏览器缓存
 const pad2 = (n) => String(n).padStart(2, '0');
 const prefaceMarkdown = (t) => { const i = t.indexOf('## 前言'); return i >= 0 ? t.slice(i) : t; };
 
@@ -79,7 +80,7 @@ function main() {
     const prev = i > 0 ? items[i - 1] : null;
     const next = i < items.length - 1 ? items[i + 1] : null;
     const page = pageHtml({
-      bookTitle: BOOK, pageTitle: it.pageTitle, chapterId: it.id, cover: it.cover,
+      bookTitle: BOOK, pageTitle: it.pageTitle, chapterId: it.id, cover: it.cover, version: VERSION,
       preBodyHtml: it.id === 'index' ? booktocHtml(items) : '',
       bodyHtml: it.html,
       prev: prev && { file: prev.file, title: prev.displayTitle },

@@ -27,7 +27,7 @@
   /* —— 阅读字体（按需懒加载；默认系统字体，可离线）—— */
   var FONTS = [
     { id: 'system', label: '系统默认（无需下载）' },
-    { id: 'noto', label: '思源黑体 Noto Sans SC', stack: "'Noto Sans SC'", css: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap' },
+    { id: 'noto', label: '思源黑体 Noto Sans SC', stack: "'Noto Sans SC'", css: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc/index.css' },
     { id: 'oppo', label: 'OPPO Sans', stack: "'OPPOSans'", css: 'https://fonts.cdnfonts.com/css/opposans' },
     { id: 'puhui', label: '阿里巴巴普惠体', stack: "'Alibaba PuHuiTi'", face: "@font-face{font-family:'Alibaba PuHuiTi';font-display:swap;src:url('https://cdn.jsdelivr.net/gh/IlysvlVEizbr/via-font@0.3/AliPuHui.woff2') format('woff2')}" },
     { id: 'wenkai', label: '霞鹜文楷 · 屏读', stack: "'LXGW WenKai Screen'", css: 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont/style.css' },
