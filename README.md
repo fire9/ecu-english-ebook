@@ -1,3 +1,5 @@
+
+
 # 《人人都能用英语》· HTML 电子书
 
 把 [ZuodaoTech/everyone-can-use-english](https://github.com/ZuodaoTech/everyone-can-use-english) 的同名书（李笑来，2010）做成现代「编辑墨水」风格、跨设备的 HTML 电子书。视觉源自 Open Design「贵赞编辑墨水（Guizang Editorial × E-Ink）」技能，移植为多页阅读器。
@@ -17,7 +19,7 @@ npm install
 npm run fetch      # 拉取 /book 源到 book-src/（已随仓库提交，可跳过）
 npm run build      # 构建全部到 ecu-english-ebook/
 npm run validate   # 校验产物（页面 / 资源 / 内链 / 图片 / 脚注）
-npm run serve      # 本地预览
+npm run serve      # 本地预览（http://localhost:8788）
 ```
 
 也可直接双击 `ecu-english-ebook/index.html` 阅读。
